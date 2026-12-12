@@ -57,3 +57,7 @@ Play needs at least 2 phone screenshots. Take more on your phone inside the app
 - foldable-unfolded-1x1.png: unfolded screen, 1:1 (1800 x 1800)
 - foldable-unfolded-4x3.png: unfolded screen, 4:3 (2048 x 1536)
 - foldable-outer-10x16.png: outer folded screen, portrait 10:16 (1080 x 1728)
+
+## 7-inch tablet screenshots
+- tablet7-1-portrait-9x16.png: 9:16 (1080 x 1920)
+- tablet7-2-landscape-16x9.png: 16:9 (1920 x 1080)
