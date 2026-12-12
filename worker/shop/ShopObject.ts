@@ -83,6 +83,15 @@ export class ShopObject extends DurableObject {
     }
   }
 
+  /**
+   * Account deletion: removes everything this shop holds (its whole SQLite database). The Worker
+   * calls this only after it has checked that the signed-in owner asked to delete their account.
+   */
+  async wipe(): Promise<void> {
+    await this.ctx.storage.deleteAlarm();
+    await this.ctx.storage.deleteAll();
+  }
+
   /** Runs one ported shop function atomically. */
   async rpc(name: string, ctx: ShopCtx, inputs: ShopInputs, args: Record<string, unknown>): Promise<ShopRpcResult> {
     const fn = SHOP_FUNCTIONS[name];

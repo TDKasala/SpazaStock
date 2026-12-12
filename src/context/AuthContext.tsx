@@ -14,6 +14,7 @@ import {
   writeLastActivity,
 } from '../lib/idleSignOut';
 import { loginHref, requestSignInScreen } from '../lib/signInRedirect';
+import { resetLocalDatabase } from '../lib/db';
 
 /** 'device' = Supabase not configured, data stays on this device; 'cloud' = signed-in sync. */
 export type AuthMode = 'device' | 'cloud';
@@ -52,6 +53,8 @@ interface AuthContextValue {
   updatePassword: (password: string) => Promise<AuthResult>;
   finishPasswordRecovery: () => void;
   signOut: () => Promise<void>;
+  /** Deletes the account and the shops it owns, clears this device and returns to sign-in. */
+  deleteAccount: (password: string) => Promise<AuthResult>;
 }
 
 const LAST_USER_KEY = 'spazastock_last_user';
@@ -283,6 +286,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     window.location.replace(loginHref());
   }, [supabase, setRecovering]);
 
+  const deleteAccount = useCallback(
+    async (password: string): Promise<AuthResult> => {
+      const auth = supabase?.auth as unknown as {
+        deleteAccount?: (args: { password: string }) => Promise<{ error: unknown }>;
+      } | undefined;
+      if (!auth?.deleteAccount) return { error: NOT_CONFIGURED };
+      const { error } = await auth.deleteAccount({ password });
+      if (error) return { error: authErrorKey(error) };
+      await resetLocalDatabase().catch(() => {});
+      clearFreshSignIn();
+      writeCachedUser(null);
+      setUser(null);
+      setIsOfflineSession(false);
+      setRecovering(false);
+      requestSignInScreen();
+      window.location.replace(loginHref());
+      return {};
+    },
+    [supabase, setRecovering]
+  );
+
   const signOutRef = useRef(signOut);
   signOutRef.current = signOut;
 
@@ -348,6 +372,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updatePassword,
       finishPasswordRecovery,
       signOut,
+      deleteAccount,
     }),
     [
       mode,
@@ -366,6 +391,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updatePassword,
       finishPasswordRecovery,
       signOut,
+      deleteAccount,
     ]
   );
 

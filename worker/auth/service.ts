@@ -24,6 +24,8 @@ const CODE_MINUTES = 60;
 const CODE_MAX_ATTEMPTS = 5;
 const RESEND_SECONDS = 60;
 const REFRESH_REUSE_SECONDS = 10;
+/** An account without a password may be deleted only this soon after signing in by code. */
+export const DELETE_REAUTH_MINUTES = 15;
 
 export class AuthError extends Error {
   readonly code: string;
@@ -389,6 +391,49 @@ export class Auth {
       session.id
     );
     return this.sessionResponse(user, session.id, next, session.recovery === 1);
+  }
+
+  /**
+   * Checks that the signed-in person may delete their account now: the password again, or for an
+   * account made by emailed code (no password), a sign-in within the last few minutes. Returns
+   * the shops the account owns, which are deleted with it.
+   */
+  async checkAccountDeletion(claims: AccessClaims, password: unknown): Promise<{ userId: string; email: string; ownedShopIds: string[] }> {
+    if (claims.recovery) throw new AuthError('reauthentication_needed', 401, 'Sign in again to delete your account.');
+    const user = await this.userById(claims.sub);
+    if (!user) throw new AuthError('user_not_found', 404, 'User not found');
+    if (user.password_hash && user.password_kind) {
+      const pass = typeof password === 'string' ? password : '';
+      if (!(await verifyPassword(pass, user.password_hash, user.password_kind))) {
+        throw new AuthError('invalid_credentials', 400, 'Invalid login credentials');
+      }
+    } else {
+      const signedIn = user.last_sign_in_at ? Date.parse(user.last_sign_in_at) : 0;
+      if (this.now() - signedIn > DELETE_REAUTH_MINUTES * 60_000) {
+        throw new AuthError('reauthentication_needed', 401, 'Sign in again to delete your account.');
+      }
+    }
+    const admin = await first(this.db, `SELECT user_id FROM platform_admins WHERE user_id = ? AND status = 'active'`, user.id);
+    if (admin) throw new AuthError('platform_admin_account', 403, 'A platform admin account cannot be deleted from the app.');
+    const owned = await all<{ id: string }>(this.db, 'SELECT id FROM shops WHERE owner_id = ?', user.id);
+    return { userId: user.id, email: user.email, ownedShopIds: owned.map((s) => s.id) };
+  }
+
+  /**
+   * Deletes the account's rows in one transaction. Deleting the user cascades to the profile,
+   * sessions, push subscriptions, memberships, notifications and the shops it owns (and their
+   * members, subscriptions and notifications). Append-only billing and admin audit records stay.
+   */
+  async deleteAccount(userId: string, email: string, ownedShopIds: string[]): Promise<void> {
+    await batch(this.db, [
+      ...ownedShopIds.map((id) => ['DELETE FROM membership_events WHERE shop_id = ?', id] as [string, string]),
+      ['UPDATE membership_events SET target_email = NULL WHERE target_user_id = ? OR target_email = ?', userId, email],
+      // Invitations to this email that were never accepted, in other people's shops.
+      ['DELETE FROM shop_members WHERE user_id IS NULL AND invited_email = ?', email],
+      ['DELETE FROM auth_codes WHERE email = ?', email],
+      ['DELETE FROM shops WHERE owner_id = ?', userId],
+      ['DELETE FROM users WHERE id = ?', userId],
+    ]);
   }
 
   /** supabase.auth.signOut({ scope: 'local' }): this device only. */

@@ -243,6 +243,13 @@ export function createCloudClient(apiBase = '') {
         emit('USER_UPDATED');
         return { user };
       }),
+    /** Not in supabase-js: deletes the signed-in account (and the shops it owns), then signs out here. */
+    deleteAccount: ({ password }: { password?: string }) =>
+      authResult(async () => {
+        await authCall('/api/auth/delete-account', { password: password ?? '' }, 'POST', await accessToken());
+        setSession(null, 'SIGNED_OUT');
+        return {};
+      }),
     async signOut(_options?: { scope?: string }) {
       const token = session?.access_token ?? null;
       setSession(null, 'SIGNED_OUT');

@@ -3,6 +3,7 @@ import { Auth, AuthError } from '../auth/service';
 import { cloudflareMailer } from '../auth/email';
 import type { Env } from '../env';
 import { authFail, bearer, ok, readJson } from './http';
+import { deleteAccount } from './deleteAccount';
 
 export function authFor(env: Env): Auth {
   return new Auth({ db: env.DB, mailer: cloudflareMailer(env.EMAIL, env.EMAIL_FROM), secret: env.AUTH_SECRET });
@@ -43,6 +44,9 @@ export async function handleAuth(request: Request, env: Env, path: string): Prom
         return ok(await auth.updatePassword(session.claims, body.password));
       case 'POST /api/auth/logout':
         await auth.signOut(session.claims);
+        return ok({});
+      case 'POST /api/auth/delete-account':
+        await deleteAccount(env, auth, session.claims, body.password);
         return ok({});
     }
     return authFail('not_found', 404, 'Not found');

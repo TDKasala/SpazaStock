@@ -36,6 +36,12 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, subtitle, banner,
         <div className="flex justify-center">
           <LanguagePicker />
         </div>
+
+        <p className="text-center text-xs text-zinc-500">
+          <a href="/privacy" className="underline hover:text-zinc-300">
+            {t('account.privacyPolicy')}
+          </a>
+        </p>
       </div>
     </div>
   );

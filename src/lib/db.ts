@@ -241,7 +241,7 @@ export async function clearShopData(shopId: string): Promise<void> {
   );
 }
 
-/** Wipes the local store; used by tests. */
+/** Wipes the local store (after account deletion, and in tests). */
 export async function resetLocalDatabase(): Promise<void> {
   await Promise.all(db.tables.map((table) => table.clear()));
 }

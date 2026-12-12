@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { User } from 'lucide-react';
+import { Lock, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { Dialog } from '../ui/Dialog';
@@ -11,13 +11,16 @@ import { DISPLAY_NAME_MAX_LENGTH, isValidDisplayName, normalizeDisplayName } fro
 import { getDisplayName, updateDisplayName } from '../../services/teamService';
 
 export const AccountDialog: React.FC<{ isOpen: boolean; onClose: () => void }> = ({ isOpen, onClose }) => {
-  const { user } = useAuth();
+  const { user, deleteAccount } = useAuth();
   const { t } = useLanguage();
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [showDelete, setShowDelete] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [isDeleting, setIsDeleting] = useState(false);
   const userId = user?.id ?? null;
 
   useEffect(() => {
@@ -25,6 +28,8 @@ export const AccountDialog: React.FC<{ isOpen: boolean; onClose: () => void }> =
     setError(null);
     setNotice(null);
     setShowPassword(false);
+    setShowDelete(false);
+    setDeletePassword('');
     let active = true;
     void getDisplayName(userId).then((res) => {
       if (active && res.data) setName(res.data);
@@ -45,6 +50,18 @@ export const AccountDialog: React.FC<{ isOpen: boolean; onClose: () => void }> =
     setIsBusy(false);
     if (res.error) setError(t('auth.errors.generic'));
     else setNotice(t('account.nameSaved'));
+  };
+
+  const confirmDelete = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!navigator.onLine) return setError(t('auth.needsInternet'));
+    setIsDeleting(true);
+    setError(null);
+    setNotice(null);
+    const res = await deleteAccount(deletePassword);
+    setIsDeleting(false);
+    // On success the app has already gone back to the sign-in screen.
+    if (res.error) setError(t(res.error));
   };
 
   return (
@@ -80,6 +97,39 @@ export const AccountDialog: React.FC<{ isOpen: boolean; onClose: () => void }> =
               {t('account.changePassword')}
             </Button>
           )}
+        </div>
+
+        <div className="pt-4 border-t border-zinc-800 space-y-3">
+          {showDelete ? (
+            <form onSubmit={confirmDelete} className="space-y-3">
+              <p className="text-sm font-semibold text-red-400">{t('account.deleteTitle')}</p>
+              <p className="text-sm text-zinc-300">{t('account.deleteWarning')}</p>
+              <Input
+                label={t('account.deletePasswordLabel')}
+                type="password"
+                value={deletePassword}
+                onChange={(e) => setDeletePassword(e.target.value)}
+                autoComplete="current-password"
+                leftIcon={<Lock className="w-4 h-4" />}
+                helperText={t('account.deleteNoPasswordHint')}
+              />
+              <Button type="submit" variant="danger" fullWidth isLoading={isDeleting}>
+                {t('account.deleteConfirm')}
+              </Button>
+              <Button type="button" variant="ghost" fullWidth onClick={() => setShowDelete(false)} disabled={isDeleting}>
+                {t('account.deleteCancel')}
+              </Button>
+            </form>
+          ) : (
+            <Button variant="ghost" fullWidth className="text-red-400" onClick={() => setShowDelete(true)}>
+              {t('account.deleteAccount')}
+            </Button>
+          )}
+          <p className="text-xs text-zinc-500 text-center">
+            <a href="/privacy" target="_blank" rel="noopener" className="underline">
+              {t('account.privacyPolicy')}
+            </a>
+          </p>
         </div>
       </div>
     </Dialog>

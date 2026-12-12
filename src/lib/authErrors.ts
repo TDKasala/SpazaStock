@@ -12,6 +12,8 @@ const CODE_KEYS: Record<string, string> = {
   over_request_rate_limit: 'auth.errors.rateLimited',
   signup_disabled: 'auth.errors.signupDisabled',
   email_address_invalid: 'auth.errors.invalidEmail',
+  reauthentication_needed: 'account.deleteSignInAgain',
+  platform_admin_account: 'account.deleteAdminBlocked',
 };
 
 /** Maps a Supabase Auth error to a translation key, so users see a message in their language. */

@@ -140,6 +140,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ notConfigured = false 
             <LandingMark className="w-4 h-4" />
           </div>
           <p>{t('landing.footer')}</p>
+          <p>
+            <a href="/privacy">{t('account.privacyPolicy')}</a>
+          </p>
         </footer>
       </div>
 

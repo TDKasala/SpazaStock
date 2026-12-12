@@ -40,6 +40,9 @@ export default defineConfig(() => {
           // Platform admin code (/admin) is fetched on demand; shop phones never download it.
           globIgnores: ['**/AdminApp-*.js'],
           maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+          // The privacy policy and account deletion pages are plain HTML (public/), not app routes:
+          // an installed app must load them from the network instead of falling back to index.html.
+          navigateFallbackDenylist: [/^\/privacy/, /^\/delete-account/],
         },
         devOptions: {
           enabled: true,
