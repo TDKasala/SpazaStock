@@ -14,7 +14,7 @@ android {
 
     defaultConfig {
         applicationId = "za.co.kasalatechnologies.spazastock"
-        minSdk = 21
+        minSdk = 24  // Play automatic protection needs Android 7.0+
         targetSdk = 36
         // CI passes the run number so every upload to Play has a higher version code.
         versionCode = (System.getenv("ANDROID_VERSION_CODE") ?: "1").toInt()
