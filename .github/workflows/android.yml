@@ -16,10 +16,11 @@ jobs:
     defaults:
       run:
         working-directory: android
-    env:
-      ANDROID_VERSION_CODE: ${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
+
+      - name: Version code (minutes since 2026-01-01, always increasing)
+        run: echo "ANDROID_VERSION_CODE=$(( ($(date +%s) - 1767225600) / 60 ))" >> "$GITHUB_ENV"
 
       - uses: actions/setup-java@v4
         with:

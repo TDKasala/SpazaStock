@@ -1,0 +1,1 @@
+Stock, expiry and sales tracking for spaza shops. Works offline.

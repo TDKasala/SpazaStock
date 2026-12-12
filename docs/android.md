@@ -13,7 +13,7 @@ Actions tab):
 - `spazastock-debug-apk`: install on a phone to test (allow "install unknown apps").
 - `spazastock-release-aab`: the signed bundle for Google Play, only once the secrets below exist.
 
-The version code is the workflow run number, so each build can be uploaded.
+The version code is the number of minutes since 2026-01-01, so every build is higher than the last and can be uploaded.
 
 ## One-time setup
 
@@ -40,3 +40,25 @@ The version code is the workflow run number, so each build can be uploaded.
 - Site address: `siteHost` in `android/app/build.gradle.kts` (and `assetlinks.json` on that host).
 - Colours: `android/app/src/main/res/values/colors.xml`.
 - Icons: generated from `public/icon.svg` into `android/app/src/main/res/mipmap-*` and `drawable-*`.
+
+## Publishing from GitHub (Play publish workflow)
+
+`.github/workflows/play-publish.yml` uploads to Google Play with a service account, so nobody
+needs your Google password. Run it from **Actions > Play publish > Run workflow**:
+
+- **upload_bundle**: builds a signed bundle and uploads it to the chosen track.
+- **update_listing**: replaces the store listing texts (`play-store/listing/*.txt`), icon, feature
+  graphic and screenshots (`play-store/screenshot-*`, `tablet7-*`, `tablet10-*`) for the chosen language.
+
+Policy forms (privacy policy, data safety, content rating, app access, target audience) and
+foldable screenshots can only be filled in Play Console.
+
+One-time setup:
+1. Google Cloud Console (console.cloud.google.com): create or pick a project, enable the
+   **Google Play Android Developer API**, then **IAM & Admin > Service accounts > Create**.
+   Open it, **Keys > Add key > JSON**, and download the file.
+2. Play Console: **Users and permissions > Invite new users**, paste the service account's email,
+   **App permissions > SpazaStock**, and allow releasing to testing tracks, production, and
+   managing the store presence. Send the invite (it is accepted automatically).
+3. GitHub: add the whole JSON file's contents as the secret `PLAY_SERVICE_ACCOUNT_JSON`.
+   Delete the downloaded file afterwards.
